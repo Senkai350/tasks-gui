@@ -167,10 +167,16 @@ mod tests {
  INSERT INTO items VALUES(1,NULL,'A',0),(2,1,'X',1),(3,2,'Y',0),(4,1,'Z',0);")?;
         init(&db)?;
         init(&db)?;
+        let mut ui_tree = Tree::load(&db)?;
+        assert!(ui_tree.allowed(2, 4));
+        ui_tree.attach(2, 4);
+        assert!(!ui_tree.allowed(4, 3));
+        assert!(!ui_tree.allowed(2, 2));
         assert!(relocate(&db, 2, 4)?);
         assert!(!relocate(&db, 4, 3)?);
         assert!(!relocate(&db, 2, 2)?);
         let tree = Tree::load(&db)?;
+        assert_eq!(tree.branch(1), ui_tree.branch(1));
         assert_eq!(tree.branch(1), vec![(4, 0), (2, 1), (3, 2)]);
         assert!(tree.items[&2].done);
         db.execute("DELETE FROM items WHERE id=4", [])?;
@@ -192,5 +198,43 @@ mod tests {
         assert_eq!(t.due, "2024-02-29");
         t.due = "31.02.2024".into();
         assert!(t.validate().is_err());
+    }
+}
+
+impl Tree {
+    pub fn allowed(&self, source: i64, target: i64) -> bool {
+        if self.items.get(&source).and_then(|t| t.parent).is_none() {
+            return false;
+        }
+        let mut cursor = Some(target);
+        while let Some(id) = cursor {
+            if id == source {
+                return false;
+            }
+            let Some(t) = self.items.get(&id) else {
+                return false;
+            };
+            cursor = t.parent;
+        }
+        true
+    }
+    pub fn attach(&mut self, id: i64, parent: i64) {
+        let t = self.items.get_mut(&id).unwrap();
+        if let Some(old) = t.parent.replace(parent) {
+            if let Some(ids) = self.children.get_mut(&old) {
+                ids.retain(|v| *v != id)
+            }
+        }
+        let ids = self.children.entry(parent).or_default();
+        ids.insert(ids.partition_point(|v| *v < id), id);
+    }
+    pub fn remove(&mut self, id: i64) {
+        let parent = self.items[&id].parent.unwrap_or(0);
+        self.children.get_mut(&parent).unwrap().retain(|v| *v != id);
+        let mut stack = vec![id];
+        while let Some(key) = stack.pop() {
+            self.items.remove(&key);
+            stack.extend(self.children.remove(&key).unwrap_or_default());
+        }
     }
 }
