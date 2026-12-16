@@ -1,0 +1,18 @@
+name: Verify reported Windows archive
+on: workflow_dispatch
+permissions:
+  actions: read
+jobs:
+  hash:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check archive from run 49811569035 without executing its contents
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Senkai350/tasks-gui/actions/artifacts/17005868328/zip > original.zip
+          echo '73f8c49368c57ea9c69e2574215be11410e9a9e263c83a6c3324f83ad43dc184  original.zip' | sha256sum --check
+          test "$(unzip -Z1 original.zip)" = tasks.exe
+          hash=$(unzip -p original.zip tasks.exe | sha256sum | cut -d' ' -f1)
+          echo "Original tasks.exe SHA-256: $hash" | tee -a "$GITHUB_STEP_SUMMARY"

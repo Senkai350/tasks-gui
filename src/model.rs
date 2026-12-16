@@ -80,7 +80,7 @@ impl Item {
             self.hours.parse::<f64>().ok(),
             self.tags,
             (!self.due.is_empty()).then_some(&self.due),
-            self.priority,
+            self.priority as i64,
             self.notes
         ];
         if self.id == 0 {
@@ -93,7 +93,7 @@ impl Item {
                     self.hours.parse::<f64>().ok(),
                     self.tags,
                     (!self.due.is_empty()).then_some(&self.due),
-                    self.priority,
+                    self.priority as i64,
                     self.notes,
                     self.id
                 ],
@@ -124,7 +124,7 @@ impl Tree {
                     .unwrap_or_default(),
                 tags: r.get(5)?,
                 due: r.get(6)?,
-                priority: r.get::<_, usize>(7)?.min(3),
+                priority: r.get::<_, i64>(7)?.clamp(0, 3) as usize,
                 notes: r.get(8)?,
             };
             tree.children
@@ -160,6 +160,26 @@ pub fn relocate(db: &Connection, id: i64, to: i64) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn sqlite_version_and_task_round_trip() -> Result<()> {
+        assert!(rusqlite::version_number() >= 3_054_000);
+        let db = Connection::open_in_memory()?;
+        init(&db)?;
+        db.execute("INSERT INTO items(title) VALUES ('Project')", [])?;
+        let mut t = Item {
+            title: "Задача".into(),
+            parent: Some(1),
+            priority: 3,
+            ..Default::default()
+        };
+        t.save(&db)?;
+        t.id = db.last_insert_rowid();
+        assert_eq!(Tree::load(&db)?.items[&t.id].priority, 3);
+        t.priority = 0;
+        t.save(&db)?;
+        assert_eq!(Tree::load(&db)?.items[&t.id].priority, 0);
+        Ok(())
+    }
     #[test]
     fn upgrade_and_move() -> Result<()> {
         let db = Connection::open_in_memory()?;
