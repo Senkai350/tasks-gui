@@ -290,6 +290,11 @@ impl eframe::App for App {
             Visuals::light()
         };
         v.panel_fill = rgb(bg);
+        v.widgets.inactive.weak_bg_fill = rgb(if self.dark { 0x292d42 } else { 0xe6e9f4 });
+        v.widgets.inactive.bg_fill = rgb(if self.dark { 0x414865 } else { 0xcdd4ea });
+        v.widgets.hovered.weak_bg_fill = rgb(active);
+        v.widgets.hovered.bg_stroke = Stroke::new(1_f32, VIOLET);
+        v.text_cursor.stroke.color = VIOLET;
         v.window_fill = rgb(card);
         v.override_text_color = Some(rgb(text));
         v.selection.bg_fill = VIOLET;
@@ -306,7 +311,7 @@ impl eframe::App for App {
             .frame(Frame::new().fill(rgb(card)).inner_margin(16))
             .show(ctx, |ui| {
                 ui.add_space(10.);
-                ui.label(RichText::new("◈  Tasks").size(25.).strong());
+                ui.label(RichText::new("Tasks").size(25.).strong());
                 ui.add_space(22.);
                 ui.label(RichText::new("ПРОЕКТЫ").size(12.).color(rgb(muted)));
                 if ui
@@ -318,9 +323,9 @@ impl eframe::App for App {
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                     if ui
                         .button(if self.dark {
-                            "☀  Светлая тема"
+                            "Светлая тема"
                         } else {
-                            "☾  Тёмная тема"
+                            "Тёмная тема"
                         })
                         .clicked()
                     {
@@ -408,7 +413,7 @@ impl eframe::App for App {
                     let search = ui.add(
                         TextEdit::singleline(&mut self.query)
                             .desired_width(180.)
-                            .hint_text("Поиск по задачам и тегам"),
+                            .hint_text("Поиск   Ctrl+F"),
                     );
                     if free && ctx.input(|i| i.modifiers.command && i.key_pressed(Key::F)) {
                         search.request_focus()
@@ -496,9 +501,9 @@ impl eframe::App for App {
                                                     if ui
                                                         .small_button(
                                                             if self.closed.contains(&id) {
-                                                                "▶"
+                                                                ">"
                                                             } else {
-                                                                "▼"
+                                                                "–"
                                                             },
                                                         )
                                                         .clicked()
@@ -509,15 +514,16 @@ impl eframe::App for App {
                                                 } else {
                                                     ui.add_space(21.);
                                                 }
-                                                if ui.checkbox(&mut t.done.clone(), "").changed() {
+                                                let mut checked = t.done;
+                                                if ui.checkbox(&mut checked, "").changed() {
                                                     action = Some(Toggle(id))
                                                 }
-                                                let width = (ui.available_width() - 118.).max(60.);
+                                                let width = (ui.available_width() - 155.).max(60.);
                                                 ui.allocate_ui_with_layout(
                                                     vec2(width, 47.),
                                                     Layout::top_down(Align::Min),
                                                     |ui| {
-                                                        ui.set_max_width(width);
+                                                        ui.set_width(width);
                                                         let title =
                                                             RichText::new(&t.title).size(16.);
                                                         let title = if t.done {
@@ -588,7 +594,7 @@ impl eframe::App for App {
                                                     .and_then(|pid| self.tree.items[&pid].parent)
                                                 {
                                                     if ui
-                                                        .small_button("↑")
+                                                        .small_button("Выше")
                                                         .on_hover_text("На уровень выше")
                                                         .clicked()
                                                     {
