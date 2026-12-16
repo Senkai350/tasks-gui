@@ -1,20 +1,35 @@
-# Tasks GUI
+# Tasks
 
-A desktop to-do list built with Python 3, Tkinter and SQLite.
+Настольный планировщик с проектами, вложенными задачами и двумя темами оформления.
 
-Run `python3 tasks.py` from the repository directory. On Windows use
-`py tasks.py`. If Tkinter is missing on Debian or Ubuntu, install
-`python3-tk`. No pip packages are needed.
+## Запуск
 
-1. Click **+ Project** to create your first project.
-2. Select a project and click **+ Task**.
-3. Select any task and click **+ Subtask**. Repeat to nest deeper.
-4. Press Space in the task list or use **Done / Reopen**. Each task has
-   its own completion status, independent of its children.
+Нужны Python 3.10+, Tkinter и SQLite 3.35+. На Debian и Ubuntu для Tkinter
+может понадобиться пакет `python3-tk`. Зависимостей из pip нет.
 
-Use the arrows to collapse or expand branches. Deleting a project or task
-also deletes its descendants after confirmation. Changes save automatically
-to `.tasks-gui.sqlite3` in your home folder. Copy that file with the app
-closed to back up your data.
+```sh
+python3 tasks.py
+```
 
-Run `python3 -m unittest -v` for tests. The GUI test needs a display.
+В Windows используйте `py tasks.py`.
+
+## Управление
+
+- Создайте проект и нажмите «+ Задача» или Ctrl+N.
+- Выберите задачу и нажмите Insert для создания подзадачи.
+- Перетащите задачу за название на другую задачу. Вся ветка станет вложенной.
+  Escape отменяет перенос. Перенос внутрь собственной ветки заблокирован.
+- Перетащите задачу на проект слева, чтобы поместить её в корень проекта.
+  Alt+← поднимает задачу на один уровень.
+- Щелчок по флажку или пробел меняет статус только выбранной задачи.
+- Двойной щелчок или F2 открывает редактор. Delete удаляет ветку после подтверждения.
+- Оценка задаётся в часах (например, 1,5), теги разделяются запятыми.
+  Дедлайн вводится в формате ДД.ММ.ГГГГ. Просроченные открытые задачи выделены красным.
+  Сумма часов учитывает каждую задачу, включая родительские.
+- Кнопка внизу слева переключает светлую и тёмную темы.
+
+Данные и выбранная тема сохраняются в `.tasks-gui.sqlite3` в домашнем каталоге.
+При первом запуске старая база обновится автоматически. Для резервного копирования
+закройте приложение и скопируйте этот файл.
+
+Тесты запускаются командой `python3 -m unittest -v`. Для тестов GUI нужен дисплей.
